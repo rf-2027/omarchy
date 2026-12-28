@@ -45,12 +45,23 @@ if ! graphical_state=$(systemctl --user show --property=ActiveState --value grap
   exit 1
 fi
 
+# reset-failed and stop both fail when the manager has never loaded the unit
+# (Niri sessions, a missing omarchy-settings unit, a masked unit). That is
+# nothing to repair; aborting here used to stall every later migration.
+if ! load_state=$(systemctl --user show --property=LoadState --value omarchy-sleep-lock.service 2>&1); then
+  echo "Could not inspect omarchy-sleep-lock.service: $load_state"
+  echo "The pre-suspend lock repair will be retried by omarchy-migrate."
+  exit 1
+elif [[ $load_state == "not-found" || $load_state == "masked" ]]; then
+  exit 0
+fi
+
+# A unit that exists as a file but has never started still makes reset-failed
+# exit 1 with "not loaded". Other migrations already ignore that.
+systemctl --user reset-failed omarchy-sleep-lock.service >/dev/null 2>&1 || true
+
 if [[ $graphical_state == "active" ]]; then
-  if ! error=$(systemctl --user reset-failed omarchy-sleep-lock.service 2>&1); then
-    echo "Could not reset omarchy-sleep-lock.service: $error"
-    echo "The pre-suspend lock repair will be retried by omarchy-migrate."
-    exit 1
-  elif ! error=$(systemctl --user restart omarchy-sleep-lock.service 2>&1); then
+  if ! error=$(systemctl --user restart omarchy-sleep-lock.service 2>&1); then
     echo "Could not restart omarchy-sleep-lock.service: $error"
     echo "The pre-suspend lock repair will be retried by omarchy-migrate."
     exit 1
@@ -59,6 +70,14 @@ if [[ $graphical_state == "active" ]]; then
     echo "The pre-suspend lock repair will be retried by omarchy-migrate."
     exit 1
   elif [[ $sleep_lock_state != "active" ]]; then
+    if ! condition_result=$(systemctl --user show --property=ConditionResult --value omarchy-sleep-lock.service 2>&1); then
+      echo "Could not inspect omarchy-sleep-lock.service: $condition_result"
+      echo "The pre-suspend lock repair will be retried by omarchy-migrate."
+      exit 1
+    elif [[ $condition_result == "no" ]]; then
+      exit 0
+    fi
+
     echo "omarchy-sleep-lock.service did not stay active after restart."
     echo "The pre-suspend lock repair will be retried by omarchy-migrate."
     exit 1
@@ -71,9 +90,6 @@ else
     echo "Could not stop stale omarchy-sleep-lock.service: $error"
     echo "The pre-suspend lock repair will be retried by omarchy-migrate."
     exit 1
-  elif ! error=$(systemctl --user reset-failed omarchy-sleep-lock.service 2>&1); then
-    echo "Could not reset omarchy-sleep-lock.service: $error"
-    echo "The pre-suspend lock repair will be retried by omarchy-migrate."
-    exit 1
   fi
+  systemctl --user reset-failed omarchy-sleep-lock.service >/dev/null 2>&1 || true
 fi
