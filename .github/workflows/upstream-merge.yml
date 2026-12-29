@@ -35,7 +35,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: personal
           fetch-depth: 0
@@ -100,7 +100,7 @@ jobs:
           { echo "text<<CIEOF"; [[ -n "$REASON" ]] && printf '%s\n---\n' "$REASON"; tail -n 15 "$RUNNER_TEMP/ci.log" 2>/dev/null; echo "personal no se modifico. Resolver: rama desde personal, git merge omacom/quattro, PR con merge-commit (nunca rebase/force)."; echo CIEOF; } >> "$GITHUB_OUTPUT"
       - name: Reporte ci-failure
         if: always()
-        uses: robert-flo/omarchy-personal-repo/.github/actions/ci-report@main
+        uses: rf-2027/omarchy-personal-repo/.github/actions/ci-report@main
         with:
           workflow: upstream-merge
           status: ${{ steps.err.outputs.status }}
