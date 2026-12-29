@@ -17,8 +17,16 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
         - 'github/gh-actions-lock@verify/v0.5.1'
+    '.github/workflows/upstream-merge.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'rf-2027/omarchy-personal-repo@main'
     '.github/workflows/visual-evidence.yml': []
 dependencies:
+    'actions/checkout@v4.4.0':
+        ref: 'v4.4.0'
+        commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
+        owner_id: 44036562
+        repo_id: 197814629
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -49,3 +57,8 @@ dependencies:
         commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
         owner_id: 9919
         repo_id: 1217640442
+    'rf-2027/omarchy-personal-repo@main':
+        ref: 'main'
+        commit: 'sha1-3ccb30290be6bf19767ff79ba8af83cbe6f766f8'
+        owner_id: 373599972
+        repo_id: 1396991125
